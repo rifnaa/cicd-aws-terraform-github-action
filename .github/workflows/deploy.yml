@@ -21,6 +21,9 @@ jobs:
   deploy:
     name: Terraform apply
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./aws-s3-lambda-terraform
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
