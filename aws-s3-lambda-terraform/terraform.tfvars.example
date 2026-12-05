@@ -1,0 +1,13 @@
+aws_region        = "eu-west-2"
+project_name      = "s3-file-transfer"
+environment       = "dev"
+
+github_owner      = "YOUR_GITHUB_USERNAME_OR_ORG"
+github_repository = "aws-s3-lambda-terraform"
+github_branch     = "main"
+
+source_bucket_name = "replace-with-globally-unique-source-bucket"
+target_bucket_name = "replace-with-globally-unique-target-bucket"
+
+source_prefix = "incoming/"
+source_suffix = ".csv"

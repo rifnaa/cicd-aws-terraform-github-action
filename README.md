@@ -1,1 +1,0 @@
-# cicd-aws-terraform-github-action
