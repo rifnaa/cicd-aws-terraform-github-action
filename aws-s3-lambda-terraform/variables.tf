@@ -25,6 +25,7 @@ variable "github_owner" {
 variable "github_repository" {
   description = "GitHub repository name"
   type        = string
+  default     = "cicd-aws-terraform-github-action"
 }
 
 variable "github_branch" {
@@ -36,11 +37,13 @@ variable "github_branch" {
 variable "source_bucket_name" {
   description = "Globally unique source S3 bucket name"
   type        = string
+  default     = "rifnaa-s3-source-buck"
 }
 
 variable "target_bucket_name" {
   description = "Globally unique target S3 bucket name; must differ from source"
   type        = string
+  default     = "rifnaa-s3-target-buck"
 }
 
 variable "source_prefix" {

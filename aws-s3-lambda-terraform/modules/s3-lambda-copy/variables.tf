@@ -16,11 +16,11 @@ variable "target_bucket_name" {
 variable "source_prefix" {
   description = "Only trigger for keys beginning with this prefix; empty means all keys"
   type        = string
-  default     = ""
+  default     = "incoming/"
 }
 
 variable "source_suffix" {
   description = "Only trigger for keys ending with this suffix; empty means all keys"
   type        = string
-  default     = ""
+  default     = ".csv"
 }

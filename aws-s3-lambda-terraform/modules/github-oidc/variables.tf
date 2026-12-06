@@ -12,6 +12,7 @@ variable "github_owner" {
 variable "github_repository" {
   description = "GitHub repository name"
   type        = string
+  default     = "cicd-aws-terraform-github-action"
 }
 
 variable "github_branch" {
