@@ -6,6 +6,7 @@ variable "project_name" {
 variable "github_owner" {
   description = "GitHub username or organization"
   type        = string
+  default     = "rifnaa"
 }
 
 variable "github_repository" {
