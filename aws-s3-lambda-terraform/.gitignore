@@ -1,8 +1,7 @@
 .terraform/
 *.tfstate
 *.tfstate.*
-*.tfplan
-terraform.tfvars
+*.tfplan 
 terraform.tfvars.json
 *.zip
 crash.log
