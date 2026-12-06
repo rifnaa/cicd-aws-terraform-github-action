@@ -1,6 +1,5 @@
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
+data "aws_iam_openid_connect_provider" "github" {
+  arn = "arn:aws:iam::920372998805:oidc-provider/token.actions.githubusercontent.com"
 }
 
 resource "aws_iam_role" "github_actions_role" {
@@ -11,13 +10,16 @@ resource "aws_iam_role" "github_actions_role" {
     Statement = [{
       Effect = "Allow"
       Principal = {
-        Federated = aws_iam_openid_connect_provider.github.arn
+        Federated = data.aws_iam_openid_connect_provider.github.arn
       }
       Action = "sts:AssumeRoleWithWebIdentity"
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_owner}/${var.github_repository}:ref:refs/heads/${var.github_branch}"
+        }
+
+        StringLike = {
+          "token.actions.githubusercontent.com:sub" = "repo:${var.github_owner}@*/${var.github_repository}@*:ref:refs/heads/${var.github_branch}"
         }
       }
     }]
