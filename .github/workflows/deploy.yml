@@ -39,12 +39,19 @@ jobs:
           echo "Ref: $GITHUB_REF"
           echo "Event: $GITHUB_EVENT_NAME"
 
+      - name: Check OIDC Environment
+        run: |
+          echo "ACTIONS_ID_TOKEN_REQUEST_URL=$ACTIONS_ID_TOKEN_REQUEST_URL"
+    
+
       - name: Configure AWS credentials using GitHub OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::920372998805:role/GitHubDeploymentRole #${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
+          aws-region: eu-west-2 #${{ env.AWS_REGION }}
           role-session-name: GitHubActionsTerraform
+        env:
+          ACTIONS_STEP_DEBUG: true
 
       - name: Verify AWS identity
         run: aws sts get-caller-identity
