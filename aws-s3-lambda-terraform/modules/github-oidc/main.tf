@@ -1,6 +1,6 @@
-data "aws_iam_openid_connect_provider" "github" {
-  arn = "arn:aws:iam::920372998805:oidc-provider/token.actions.githubusercontent.com"
-}
+#data "aws_iam_openid_connect_provider" "github" {
+#  arn = "arn:aws:iam::920372998805:oidc-provider/token.actions.githubusercontent.com"
+#}
 
 resource "aws_iam_role" "github_actions_role" {
   name = "${var.project_name}-github-actions-role"
@@ -10,7 +10,7 @@ resource "aws_iam_role" "github_actions_role" {
     Statement = [{
       Effect = "Allow"
       Principal = {
-        Federated = data.aws_iam_openid_connect_provider.github.arn
+        Federated = "arn:aws:iam::920372998805:oidc-provider/token.actions.githubusercontent.com"
       }
       Action = "sts:AssumeRoleWithWebIdentity"
       Condition = {

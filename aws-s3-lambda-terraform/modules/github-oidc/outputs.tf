@@ -4,6 +4,9 @@ output "github_actions_role_arn" {
 }
 
 output "github_oidc_provider_arn" {
-  description = "GitHub OIDC identity provider ARN"
-  value       = data.aws_iam_openid_connect_provider.github.arn
+  value = "arn:aws:iam::920372998805:oidc-provider/token.actions.githubusercontent.com"
 }
+#output "github_oidc_provider_arn" {
+# description = "GitHub OIDC identity provider ARN"
+#  value       = data.aws_iam_openid_connect_provider.github.arn
+#}
