@@ -13,7 +13,7 @@ terraform {
   }
 
   backend "s3" {
-    bucket       = "YOUR-UNIQUE-TERRAFORM-STATE-BUCKET"
+    bucket       = "terraform-rifnaa-cicd-artifact"
     key          = "s3-lambda/terraform.tfstate"
     region       = "eu-west-2"
     encrypt      = true
