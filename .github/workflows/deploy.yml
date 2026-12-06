@@ -33,11 +33,13 @@ jobs:
         with:
           terraform_version: 1.9.8
       
-      - name: Debug GitHub Context
+      - name: Show GitHub Context
         run: |
-          echo "Repository: $GITHUB_REPOSITORY"
-          echo "Ref: $GITHUB_REF"
-          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Repository=$GITHUB_REPOSITORY"
+          echo "Ref=$GITHUB_REF"
+          echo "Event=$GITHUB_EVENT_NAME"
+          echo "Actor=$GITHUB_ACTOR"
+          echo "Workflow=$GITHUB_WORKFLOW"
 
       - name: Check OIDC Environment
         run: |
