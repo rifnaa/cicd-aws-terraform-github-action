@@ -45,9 +45,6 @@ jobs:
         run: |
           echo "ACTIONS_ID_TOKEN_REQUEST_URL=$ACTIONS_ID_TOKEN_REQUEST_URL"
     
-      - name: OIDC Debugger
-        uses: github/actions-oidc-debugger@main
-
       - name: Configure AWS credentials using GitHub OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
