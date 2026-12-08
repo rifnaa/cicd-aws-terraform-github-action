@@ -18,8 +18,38 @@ env:
   TF_IN_AUTOMATION: "true"
 
 jobs:
+  destroy:
+    name: Terraform destroy
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./aws-s3-lambda-terraform
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::920372998805:role/GitHubDeploymentRole
+          aws-region: eu-west-2
+          role-session-name: GitHubActionsTerraform
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform destroy
+        run: terraform destroy -input=false -auto-approve
   deploy:
     name: Terraform apply
+    needs: destroy
     runs-on: ubuntu-latest
     defaults:
       run:
