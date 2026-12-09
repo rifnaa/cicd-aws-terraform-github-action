@@ -8,6 +8,20 @@ on:
       - 'databricks-dab/**'
 
   workflow_dispatch:
+    inputs:
+      action:
+        description: Action
+        required: true
+        default: deploy
+        type: choice
+        options:
+          - deploy
+          - destroy
+
+      confirm_destroy:
+        description: Type YES to destroy resources
+        required: false
+        default: "NO"
 
 jobs:
   deploy:
@@ -40,4 +54,15 @@ jobs:
         run: databricks bundle validate
 
       - name: Deploy Bundle
+        if: github.event_name == 'push' || github.event.inputs.action == 'deploy'
         run: databricks bundle deploy -t dev
+
+      - name: Validate Destroy Request
+        if: github.event.inputs.action == 'destroy'
+        run: |
+          echo "Destroy requested"
+          echo "Confirmation value: ${{ github.event.inputs.confirm_destroy }}"
+
+      - name: Destroy Bundle
+        if: github.event.inputs.action == 'destroy' && github.event.inputs.confirm_destroy == 'YES'
+        run: databricks bundle destroy -t dev --auto-approve
