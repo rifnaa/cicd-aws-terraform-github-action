@@ -65,4 +65,4 @@ jobs:
 
       - name: Destroy Bundle
         if: github.event.inputs.action == 'destroy' && github.event.inputs.confirm_destroy == 'YES'
-        run: databricks bundle destroy -t dev --auto-approve
+        run: databricks bundle destroy -t dev --auto-approve 
