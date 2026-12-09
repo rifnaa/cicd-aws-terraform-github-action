@@ -27,6 +27,24 @@ jobs:
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
+      - name: Verify Databricks Secrets
+        run: |
+          if [ -n "$DATABRICKS_HOST" ]; then
+            echo "HOST_SET=YES"
+          else
+            echo "HOST_SET=NO"
+          fi
+
+          if [ -n "$DATABRICKS_TOKEN" ]; then
+            echo "TOKEN_SET=YES"
+          else
+            echo "TOKEN_SET=NO"
+          fi
+
+      - name: Verify Databricks Secrets
+        run: |
+          echo "HOST_SET=${DATABRICKS_HOST:+YES}"
+          echo "TOKEN_SET=${DATABRICKS_TOKEN:+YES}"
 
       - name: Terraform Init
         run: terraform init
