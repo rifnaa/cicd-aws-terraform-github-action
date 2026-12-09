@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'databricks-dab/**'
+      - .github/workflows/deploy-dab.yml
 
   workflow_dispatch:
     inputs:
