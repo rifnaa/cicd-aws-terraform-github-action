@@ -1,11 +1,8 @@
 resources:
   jobs:
     create_dashboard_views:
-
       name: create_dashboard_views
-
       tasks:
         - task_key: create_views
-
           spark_python_task:
             python_file: ../src/etl_dashboard_alert/create_dashboard_views.py
