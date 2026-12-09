@@ -1,0 +1,43 @@
+name: Deploy Databricks DAB
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'databricks-dab/**'
+
+  workflow_dispatch:
+
+jobs:
+  deploy:
+
+    runs-on: ubuntu-latest
+
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+    defaults:
+      run:
+        working-directory: ./databricks-dab/etl_dashboard_alert
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install UV
+        run: |
+          pip install uv
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Validate Bundle
+        run: databricks bundle validate
+
+      - name: Deploy Bundle
+        run: databricks bundle deploy -t dev
