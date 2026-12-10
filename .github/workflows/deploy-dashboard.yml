@@ -25,10 +25,19 @@ jobs:
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
+      - name: Create Dashboard Folder
+        run: |
+          databricks workspace mkdirs "/Shared/Dashboards"
+
       - name: Deploy Dashboard
         run: |
           databricks workspace import \
-          "/Users/moraistech2024@gmail.com/Databricks Pipeline Monitoring Dashboard.lvdash.json" \
+          "/Shared/Dashboards/Databricks Pipeline Monitoring Dashboard.lvdash.json" \
           --file "./dashboards/Databricks Pipeline Monitoring Dashboard.lvdash.json" \
           --format AUTO \
           --overwrite
+
+      - name: Verify Dashboard File
+        run: |
+          databricks workspace get-status \
+          "/Shared/Dashboards/Databricks Pipeline Monitoring Dashboard.lvdash.json"
