@@ -1,0 +1,5 @@
+resources:
+  dashboards:
+    pipeline_monitoring_dashboard:
+      display_name: Databricks Pipeline Monitoring Dashboard
+      file_path: ../dashboards/Databricks Pipeline Monitoring Dashboard.lvdash.json
