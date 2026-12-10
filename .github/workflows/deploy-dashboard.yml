@@ -1,0 +1,34 @@
+name: Deploy Dashboard
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'dashboards/**'
+      - '.github/workflows/deploy-dashboard.yml'
+
+  workflow_dispatch:
+
+jobs:
+  deploy-dashboard:
+
+    runs-on: ubuntu-latest
+
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Deploy Dashboard
+        run: |
+          databricks workspace import \
+          "/Users/moraistech2024@gmail.com/Databricks Pipeline Monitoring Dashboard.lvdash.json" \
+          --file "./dashboards/Databricks Pipeline Monitoring Dashboard.lvdash.json" \
+          --format AUTO \
+          --overwrite
