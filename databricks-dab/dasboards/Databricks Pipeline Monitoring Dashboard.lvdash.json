@@ -1,0 +1,194 @@
+{
+  "datasets": [
+    {
+      "name": "577c4093",
+      "displayName": "failed-pipelines",
+      "queryLines": [
+        "SELECT\r\n",
+        "    job_id,\r\n",
+        "    task_key,\r\n",
+        "    result_state,\r\n",
+        "    period_start_time,\r\n",
+        "    period_end_time\r\n",
+        "FROM system.lakeflow.job_task_run_timeline\r\n",
+        "order by period_start_time desc limit 10\r\n",
+        "--WHERE result_state = 'FAILED'"
+      ],
+      "catalog": "workspace",
+      "schema": "etl_dashboard_alert"
+    },
+    {
+      "name": "aa916439",
+      "displayName": "total_failed_pipelines",
+      "queryLines": [
+        "SELECT\r\n",
+        "    result_state,\r\n",
+        "    COUNT(*) AS failure_count\r\n",
+        "FROM system.lakeflow.job_task_run_timeline\r\n",
+        "--WHERE result_state = 'FAILED'\r\n",
+        "GROUP BY result_state\r\n",
+        "ORDER BY failure_count DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "e21e6011",
+      "displayName": "pipeline_fail_count",
+      "layout": [
+        {
+          "widget": {
+            "name": "pie-chart",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "aa916439",
+                  "fields": [
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    },
+                    {
+                      "name": "result_state",
+                      "expression": "`result_state`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "# Pie-chart",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "result_state",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "pipeline-statistics",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "577c4093",
+                  "fields": [
+                    {
+                      "name": "job_id",
+                      "expression": "`job_id`"
+                    },
+                    {
+                      "name": "task_key",
+                      "expression": "`task_key`"
+                    },
+                    {
+                      "name": "result_state",
+                      "expression": "`result_state`"
+                    },
+                    {
+                      "name": "period_start_time",
+                      "expression": "`period_start_time`"
+                    },
+                    {
+                      "name": "period_end_time",
+                      "expression": "`period_end_time`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "# Pipeline Statistics",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "job_id"
+                  },
+                  {
+                    "fieldName": "task_key"
+                  },
+                  {
+                    "fieldName": "result_state"
+                  },
+                  {
+                    "fieldName": "period_start_time"
+                  },
+                  {
+                    "fieldName": "period_end_time"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#E9DFDF"
+              },
+              "widgetBorderColor": {
+                "light": "#0D0909"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 8,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
