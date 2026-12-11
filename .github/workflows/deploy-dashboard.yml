@@ -29,7 +29,7 @@ jobs:
         run: |
           databricks workspace mkdirs "/Shared/Dashboards"
 
-      - name: Deploy Dashboard
+      - name: Databricks Pipeline Monitoring Dashboard
         run: |
           databricks workspace import \
           "/Shared/Dashboards/Databricks Pipeline Monitoring Dashboard.lvdash.json" \
@@ -37,7 +37,20 @@ jobs:
           --format AUTO \
           --overwrite
 
-      - name: Verify Dashboard File
+      - name: Databricks Pipeline Monitoring Dashboard
+        run: |
+          databricks workspace import \
+          "/Shared/Dashboards/new-demo-dashboard.lvdash.json" \
+          --file "./dashboards/new-demo-dashboard.lvdash.json" \
+          --format AUTO \
+          --overwrite
+
+      - name: Verify Databricks Pipeline Monitoring Dashboard File
         run: |
           databricks workspace get-status \
           "/Shared/Dashboards/Databricks Pipeline Monitoring Dashboard.lvdash.json"
+
+      - name: Verify new-demo-dashboard.lvdash File
+        run: |
+          databricks workspace get-status \
+          "/Shared/Dashboards/new-demo-dashboard.lvdash.json"

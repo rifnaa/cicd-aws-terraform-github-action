@@ -1,0 +1,110 @@
+{
+  "datasets": [
+    {
+      "name": "5e778d39",
+      "displayName": "failed-pl-demo",
+      "queryLines": [
+        "SELECT\r\n",
+        "    job_id,\r\n",
+        "    task_key,\r\n",
+        "    result_state,\r\n",
+        "    period_start_time,\r\n",
+        "    period_end_time\r\n",
+        "FROM system.lakeflow.job_task_run_timeline\r\n",
+        "order by period_start_time desc limit 10\r\n",
+        "--WHERE result_state = 'FAILED'"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "ad7c3973",
+      "displayName": "dashboard",
+      "layout": [
+        {
+          "widget": {
+            "name": "failed-pipelines",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5e778d39",
+                  "fields": [
+                    {
+                      "name": "job_id",
+                      "expression": "`job_id`"
+                    },
+                    {
+                      "name": "task_key",
+                      "expression": "`task_key`"
+                    },
+                    {
+                      "name": "result_state",
+                      "expression": "`result_state`"
+                    },
+                    {
+                      "name": "period_start_time",
+                      "expression": "`period_start_time`"
+                    },
+                    {
+                      "name": "period_end_time",
+                      "expression": "`period_end_time`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "# Failed Pipelines",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "job_id"
+                  },
+                  {
+                    "fieldName": "task_key"
+                  },
+                  {
+                    "fieldName": "result_state"
+                  },
+                  {
+                    "fieldName": "period_start_time"
+                  },
+                  {
+                    "fieldName": "period_end_time"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 10,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
