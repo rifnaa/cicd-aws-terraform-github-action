@@ -64,4 +64,4 @@ jobs:
         run: terraform plan -input=false -out=tfplan
 
       - name: Terraform apply
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply -input=false -auto-approve tfplan 
