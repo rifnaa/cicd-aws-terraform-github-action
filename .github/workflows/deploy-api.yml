@@ -2,22 +2,30 @@ name: Deploy API Gateway Lambda DynamoDB
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - 'aws-api-dynamodb-terraform/**'
       - '.github/workflows/deploy-api.yml'
 
   workflow_dispatch:
 
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-api
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-2
+  TF_IN_AUTOMATION: "true"
+
 jobs:
 
-  terraform:
+  deploy:
 
     runs-on: ubuntu-latest
-    env:
-      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
-      DATABRICKS_TOKEN: ${{ vars.DATABRICKS_TOKEN }}
 
     defaults:
       run:
@@ -25,23 +33,35 @@ jobs:
 
     steps:
 
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Terraform
+      - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
 
-      - name: Terraform Init
-        run: terraform init
+      - name: Configure AWS credentials using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::920372998805:role/GitHubDeploymentRole
+          aws-region: eu-west-2
+          role-session-name: GitHubActionsTerraform
 
-      - name: Terraform Format Check
-        run: terraform fmt -check
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
 
-      - name: Terraform Validate
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform validate
         run: terraform validate
 
-      - name: Terraform Plan
-        run: terraform plan
+      - name: Terraform plan
+        run: terraform plan -input=false -out=tfplan
 
-      - name: Terraform Apply
-        run: terraform apply -auto-approve
+      - name: Terraform apply
+        run: terraform apply -input=false -auto-approve tfplan
