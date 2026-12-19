@@ -23,3 +23,12 @@
 # Local Terraform CLI configuration
 **/.terraformrc
 **/terraform.rc
+# Terraform plan files
+**/tfplan
+**/*.tfplan
+
+# Terraform state backups
+**/terraform-state-backup.json
+
+# Local Databricks authentication
+**/.databrickscfg

@@ -1,0 +1,74 @@
+name: Deploy Databricks Dashboard Terraform
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboards/new-terraform-demo-dashboard.lvdash.json'
+      - 'databricks-dashboard-terraform/**'
+      - '.github/workflows/deploy-dashboard-terraform.yml'
+
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-databricks-dashboard
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-2
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  deploy:
+    name: Terraform apply
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./databricks-dashboard-terraform
+
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ vars.DATABRICKS_TOKEN }}
+      TF_VAR_warehouse_id: ${{ vars.DATABRICKS_WAREHOUSE_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Configure AWS credentials using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::920372998805:role/GitHubDeploymentRole
+          aws-region: eu-west-2
+          role-session-name: GitHubDashboardTerraform
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform apply
+        run: terraform apply -input=false tfplan
+
+      - name: Verify Terraform state
+        run: terraform state list
