@@ -1,12 +1,6 @@
 name: Deploy Databricks
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'databricks-terraform/**'
-
   workflow_dispatch:
 
 permissions:
@@ -23,10 +17,6 @@ jobs:
       DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
       DATABRICKS_AUTH_TYPE: github-oidc
 
-    defaults:
-      run:
-        working-directory: ./databricks-terraform
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -34,23 +24,32 @@ jobs:
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
+      - name: Check GitHub OIDC configuration
+        run: |
+          echo "DATABRICKS_AUTH_TYPE=$DATABRICKS_AUTH_TYPE"
+
+          if [ -n "$DATABRICKS_HOST" ]; then
+            echo "DATABRICKS_HOST=SET"
+          else
+            echo "DATABRICKS_HOST=MISSING"
+            exit 1
+          fi
+
+          if [ -n "$DATABRICKS_CLIENT_ID" ]; then
+            echo "DATABRICKS_CLIENT_ID=SET"
+          else
+            echo "DATABRICKS_CLIENT_ID=MISSING"
+            exit 1
+          fi
+
+          if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+            echo "GITHUB_OIDC=AVAILABLE"
+          else
+            echo "GITHUB_OIDC=NOT_AVAILABLE"
+            exit 1
+          fi
+
       - name: Verify Databricks Authentication
-        run: databricks current-user me
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-
-      - name: Terraform Init
-        run: terraform init
-
-      - name: Terraform Format Check
-        run: terraform fmt -check -recursive
-
-      - name: Terraform Validate
-        run: terraform validate
-
-      - name: Terraform Plan
-        run: terraform plan -out=tfplan
-
-      # - name: Terraform Apply
-      #   run: terraform apply -auto-approve tfplan
+        run: |
+          databricks auth describe
+          databricks current-user me
