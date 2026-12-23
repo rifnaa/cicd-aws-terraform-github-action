@@ -9,13 +9,19 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: databricks-free
 
     env:
       DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
-      DATABRICKS_TOKEN: ${{ vars.DATABRICKS_TOKEN }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_AUTH_TYPE: github-oidc
 
     defaults:
       run:
@@ -25,26 +31,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Verify Databricks Authentication
+        run: databricks current-user me
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
-      - name: Verify Databricks Secrets
-        run: |
-          if [ -n "$DATABRICKS_HOST" ]; then
-            echo "HOST_SET=YES"
-          else
-            echo "HOST_SET=NO"
-          fi
-
-          if [ -n "$DATABRICKS_TOKEN" ]; then
-            echo "TOKEN_SET=YES"
-          else
-            echo "TOKEN_SET=NO"
-          fi
-
-      - name: Verify Databricks Secrets
-        run: |
-          echo "HOST_SET=${DATABRICKS_HOST:+YES}"
-          echo "TOKEN_SET=${DATABRICKS_TOKEN:+YES}"
 
       - name: Terraform Init
         run: terraform init
@@ -58,5 +52,5 @@ jobs:
       - name: Terraform Plan
         run: terraform plan -out=tfplan
 
-      - name: Terraform Apply
-        run: terraform apply -auto-approve tfplan
+      # - name: Terraform Apply
+      #   run: terraform apply -auto-approve tfplan
