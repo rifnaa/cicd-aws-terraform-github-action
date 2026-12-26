@@ -10,6 +10,5 @@ terraform {
 }
 
 provider "databricks" {
-  host    = "https://dbc-b9a5ea02-764a.cloud.databricks.com"
-  profile = "databricks-free-aws"
+  host = "https://dbc-b9a5ea02-764a.cloud.databricks.com"
 }
