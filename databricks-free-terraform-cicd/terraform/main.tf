@@ -1,0 +1,21 @@
+resource "databricks_directory" "cicd" {
+  path = "/Shared/databricks-free-cicd"
+}
+
+resource "databricks_notebook" "demo" {
+  path     = "${databricks_directory.cicd.path}/demo"
+  language = "PYTHON"
+  source   = "${path.module}/../notebooks/demo.py"
+}
+
+resource "databricks_job" "demo_job" {
+  name = "databricks-free-cicd-job"
+
+  task {
+    task_key = "run_demo_notebook"
+
+    notebook_task {
+      notebook_path = databricks_notebook.demo.path
+    }
+  }
+}
