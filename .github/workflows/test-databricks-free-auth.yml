@@ -28,3 +28,4 @@ jobs:
 
       - name: Test authentication
         run: databricks current-user me
+
