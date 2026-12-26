@@ -3,6 +3,12 @@ name: Test Databricks Free Authentication
 on:
   workflow_dispatch:
 
+  push:
+    branches:
+      - feature/databricks-free-cicd
+    paths:
+      - ".github/workflows/test-databricks-free-auth.yml"
+
 permissions:
   contents: read
 
