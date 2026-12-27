@@ -50,10 +50,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          JOB_ID=$(databricks jobs list \
-            --output json | jq -r \
-            --arg name "$JOB_NAME" \
-            '.jobs[]? | select(.settings.name == $name) | .job_id' \
+          JOB_ID=$(databricks jobs list --output json \
+            | jq -r --arg name "$JOB_NAME" \
+            '.[] | select(.settings.name == $name) | .job_id' \
             | head -n 1)
 
           if [ -z "$JOB_ID" ]; then
