@@ -1,0 +1,93 @@
+name: Export Databricks Silver Data to S3
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: databricks-silver-export
+  cancel-in-progress: false
+
+jobs:
+  export-silver:
+    name: Export Silver CSV to AWS S3
+    runs-on: ubuntu-latest
+
+    env:
+      DATABRICKS_HOST: https://dbc-b9a5ea02-764a.cloud.databricks.com
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+      DATABRICKS_AUTH_TYPE: oauth-m2m
+
+      SOURCE_DIR: dbfs:/Volumes/workspace/default/silver_export/sample_transformed/
+      S3_BUCKET: rifnaa-databricks-silver-data
+      S3_KEY: transformed/sample/sample_transformed.csv
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Verify Databricks authentication
+        run: databricks current-user me
+
+      - name: List transformed files
+        run: databricks fs ls "$SOURCE_DIR"
+
+      - name: Download transformed CSV
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$RUNNER_TEMP/silver"
+
+          CSV_FILE=$(databricks fs ls "$SOURCE_DIR" | grep '^part-.*\.csv$' | head -n 1)
+
+          if [ -z "$CSV_FILE" ]; then
+            echo "No transformed CSV file found."
+            exit 1
+          fi
+
+          echo "Found CSV: $CSV_FILE"
+
+          databricks fs cp \
+            "${SOURCE_DIR}${CSV_FILE}" \
+            "$RUNNER_TEMP/silver/sample_transformed.csv"
+
+          echo "Downloaded transformed CSV."
+
+      - name: Verify downloaded CSV
+        shell: bash
+        run: |
+          test -s "$RUNNER_TEMP/silver/sample_transformed.csv"
+
+          echo "CSV downloaded successfully."
+          echo "Number of data rows:"
+          tail -n +2 "$RUNNER_TEMP/silver/sample_transformed.csv" | wc -l
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-west-2
+
+      - name: Upload CSV to Silver S3 bucket
+        shell: bash
+        run: |
+          aws s3 cp \
+            "$RUNNER_TEMP/silver/sample_transformed.csv" \
+            "s3://${S3_BUCKET}/${S3_KEY}"
+
+      - name: Verify S3 upload
+        shell: bash
+        run: |
+          aws s3api head-object \
+            --bucket "$S3_BUCKET" \
+            --key "$S3_KEY"
+
+          echo "Silver data successfully uploaded to S3."
