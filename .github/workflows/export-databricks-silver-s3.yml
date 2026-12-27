@@ -1,26 +1,27 @@
-name: Export Databricks Silver Data to S3
+name: Databricks End-to-End Bronze to Silver Pipeline
 
 on:
+  workflow_dispatch:
+
   push:
     branches:
       - feature/databricks-free-cicd
     paths:
       - ".github/workflows/export-databricks-silver-s3.yml"
 
-  workflow_dispatch:
-
 permissions:
   id-token: write
   contents: read
 
 concurrency:
-  group: databricks-silver-export
+  group: databricks-bronze-silver-pipeline
   cancel-in-progress: false
 
 jobs:
-  export-silver:
-    name: Export Silver CSV to AWS S3
+  bronze-to-silver:
+    name: Transform and Export Silver Data
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     env:
       DATABRICKS_HOST: https://dbc-b9a5ea02-764a.cloud.databricks.com
@@ -28,6 +29,7 @@ jobs:
       DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
       DATABRICKS_AUTH_TYPE: oauth-m2m
 
+      JOB_NAME: databricks-free-sample-transformation
       SOURCE_DIR: dbfs:/Volumes/workspace/default/silver_export/sample_transformed/
       S3_BUCKET: rifnaa-databricks-silver-data
       S3_KEY: transformed/sample/sample_transformed.csv
@@ -42,8 +44,80 @@ jobs:
       - name: Verify Databricks authentication
         run: databricks current-user me
 
-      - name: List transformed files
-        run: databricks fs ls "$SOURCE_DIR"
+      - name: Find transformation Job
+        id: find-job
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          JOB_ID=$(databricks jobs list \
+            --output json | jq -r \
+            --arg name "$JOB_NAME" \
+            '.jobs[]? | select(.settings.name == $name) | .job_id' \
+            | head -n 1)
+
+          if [ -z "$JOB_ID" ]; then
+            echo "Transformation Job not found."
+            exit 1
+          fi
+
+          echo "Found Job ID: $JOB_ID"
+          echo "job_id=$JOB_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Run Databricks transformation Job
+        id: run-job
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          JOB_ID="${{ steps.find-job.outputs.job_id }}"
+
+          RUN_ID=$(databricks jobs run-now "$JOB_ID" \
+            --no-wait --output json | jq -r '.run_id')
+
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "Failed to obtain Databricks run ID."
+            exit 1
+          fi
+
+          echo "Started Databricks run: $RUN_ID"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for transformation to finish
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RUN_ID="${{ steps.run-job.outputs.run_id }}"
+
+          for attempt in $(seq 1 60); do
+            RUN_JSON=$(databricks jobs get-run "$RUN_ID" --output json)
+
+            LIFE_CYCLE=$(echo "$RUN_JSON" | jq -r \
+              '.state.life_cycle_state // "UNKNOWN"')
+
+            RESULT=$(echo "$RUN_JSON" | jq -r \
+              '.state.result_state // "UNKNOWN"')
+
+            echo "Attempt $attempt: $LIFE_CYCLE / $RESULT"
+
+            if [ "$RESULT" = "SUCCESS" ]; then
+              echo "Databricks transformation succeeded."
+              exit 0
+            fi
+
+            if [ "$LIFE_CYCLE" = "TERMINATED" ] ||
+               [ "$LIFE_CYCLE" = "SKIPPED" ] ||
+               [ "$LIFE_CYCLE" = "INTERNAL_ERROR" ]; then
+              echo "Databricks transformation failed."
+              exit 1
+            fi
+
+            sleep 20
+          done
+
+          echo "Timed out waiting for Databricks Job."
+          exit 1
 
       - name: Download transformed CSV
         shell: bash
@@ -52,29 +126,38 @@ jobs:
 
           mkdir -p "$RUNNER_TEMP/silver"
 
-          CSV_FILE=$(databricks fs ls "$SOURCE_DIR" | grep '^part-.*\.csv$' | head -n 1)
+          CSV_FILE=$(databricks fs ls "$SOURCE_DIR" \
+            | grep '^part-.*\.csv$' \
+            | head -n 1)
 
           if [ -z "$CSV_FILE" ]; then
-            echo "No transformed CSV file found."
+            echo "No transformed CSV found."
             exit 1
           fi
 
-          echo "Found CSV: $CSV_FILE"
+          echo "Downloading: $CSV_FILE"
 
           databricks fs cp \
             "${SOURCE_DIR}${CSV_FILE}" \
             "$RUNNER_TEMP/silver/sample_transformed.csv"
 
-          echo "Downloaded transformed CSV."
-
-      - name: Verify downloaded CSV
+      - name: Verify transformed records
         shell: bash
         run: |
-          test -s "$RUNNER_TEMP/silver/sample_transformed.csv"
+          set -euo pipefail
 
-          echo "CSV downloaded successfully."
-          echo "Number of data rows:"
-          tail -n +2 "$RUNNER_TEMP/silver/sample_transformed.csv" | wc -l
+          FILE="$RUNNER_TEMP/silver/sample_transformed.csv"
+
+          test -s "$FILE"
+
+          ROW_COUNT=$(tail -n +2 "$FILE" | wc -l | tr -d ' ')
+
+          echo "Transformed row count: $ROW_COUNT"
+
+          if [ "$ROW_COUNT" -ne 3 ]; then
+            echo "Expected 3 transformed rows."
+            exit 1
+          fi
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -82,18 +165,22 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: eu-west-2
 
-      - name: Upload CSV to Silver S3 bucket
+      - name: Upload transformed CSV to S3
         shell: bash
         run: |
+          set -euo pipefail
+
           aws s3 cp \
             "$RUNNER_TEMP/silver/sample_transformed.csv" \
             "s3://${S3_BUCKET}/${S3_KEY}"
 
-      - name: Verify S3 upload
+      - name: Verify S3 export
         shell: bash
         run: |
+          set -euo pipefail
+
           aws s3api head-object \
             --bucket "$S3_BUCKET" \
             --key "$S3_KEY"
 
-          echo "Silver data successfully uploaded to S3."
+          echo "Bronze-to-Silver pipeline completed successfully."
