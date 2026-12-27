@@ -40,3 +40,17 @@ df_transformed.write \
     .saveAsTable("workspace.default.sample_transformed")
 
 display(df_transformed)
+
+# COMMAND ----------
+
+# Export transformed records to Unity Catalog volume
+export_path = "/Volumes/workspace/default/silver_export/sample_transformed"
+
+df_transformed.coalesce(1) \
+    .write \
+    .mode("overwrite") \
+    .option("header", "true") \
+    .csv(export_path)
+
+print(f"Export completed: {export_path}")
+print(f"Exported rows: {df_transformed.count()}")
