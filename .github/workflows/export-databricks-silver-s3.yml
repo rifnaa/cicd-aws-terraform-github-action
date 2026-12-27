@@ -1,6 +1,12 @@
 name: Export Databricks Silver Data to S3
 
 on:
+  push:
+    branches:
+      - feature/databricks-free-cicd
+    paths:
+      - ".github/workflows/export-databricks-silver-s3.yml"
+
   workflow_dispatch:
 
 permissions:
