@@ -7,14 +7,20 @@ data "aws_s3_bucket" "gold" {
 
 # Existing Lambda source bucket
 resource "aws_s3_bucket" "source" {
-  bucket        = var.source_bucket_name
-  force_destroy = true
+  bucket = var.source_bucket_name
+  lifecycle {
+    prevent_destroy = true
+  }
+  force_destroy = false
 }
 
 # Existing Lambda target bucket
 resource "aws_s3_bucket" "target" {
-  bucket        = var.target_bucket_name
-  force_destroy = true
+  bucket = var.target_bucket_name
+  lifecycle {
+    prevent_destroy = true
+  }
+  force_destroy = false
 }
 
 resource "aws_s3_bucket_versioning" "source" {
