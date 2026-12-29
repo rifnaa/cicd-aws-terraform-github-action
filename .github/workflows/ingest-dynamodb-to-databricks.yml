@@ -3,9 +3,6 @@ name: Ingest DynamoDB S3 Data to Databricks Volume
 on:
   workflow_dispatch:
 
-  schedule:
-    - cron: "0 8 * * *"
-
 permissions:
   id-token: write
   contents: read
