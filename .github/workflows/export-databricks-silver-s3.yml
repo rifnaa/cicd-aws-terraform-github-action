@@ -36,6 +36,10 @@ jobs:
       S3_BUCKET: rifnaa-databricks-silver-data
       S3_KEY: transformed/sample/sample_transformed.csv
 
+      GOLD_SOURCE_DIR: dbfs:/Volumes/workspace/default/gold_export/gold_source_summary/
+      GOLD_S3_BUCKET: rifnaa-databricks-gold-data
+      GOLD_S3_KEY: transformed/gold/gold_source_summary.csv
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -101,137 +105,4 @@ jobs:
           for attempt in $(seq 1 60); do
             RUN_JSON=$(databricks jobs get-run "$RUN_ID" --output json)
 
-            RESULT=$(echo "$RUN_JSON" | jq -r '.state.result_state // "UNKNOWN"')
-            LIFE_CYCLE=$(echo "$RUN_JSON" | jq -r '.state.life_cycle_state // "UNKNOWN"')
-
-            echo "Silver attempt $attempt: $LIFE_CYCLE / $RESULT"
-
-            if [ "$RESULT" = "SUCCESS" ]; then
-              echo "Silver transformation succeeded."
-              exit 0
-            fi
-
-            if [ "$LIFE_CYCLE" = "TERMINATED" ] ||
-               [ "$LIFE_CYCLE" = "SKIPPED" ] ||
-               [ "$LIFE_CYCLE" = "INTERNAL_ERROR" ]; then
-              echo "Silver transformation failed."
-              exit 1
-            fi
-
-            sleep 20
-          done
-
-          echo "Timed out waiting for Silver Job."
-          exit 1
-
-      - name: Run Gold aggregation
-        id: gold-run
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          RUN_ID=$(databricks jobs run-now \
-            "${{ steps.find-jobs.outputs.gold_job_id }}" \
-            --no-wait --output json | jq -r '.run_id')
-
-          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-            echo "Failed to start Gold Job."
-            exit 1
-          fi
-
-          echo "gold_run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
-          echo "Gold Job started: $RUN_ID"
-
-      - name: Wait for Gold aggregation
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          RUN_ID="${{ steps.gold-run.outputs.gold_run_id }}"
-
-          for attempt in $(seq 1 60); do
-            RUN_JSON=$(databricks jobs get-run "$RUN_ID" --output json)
-
-            RESULT=$(echo "$RUN_JSON" | jq -r '.state.result_state // "UNKNOWN"')
-            LIFE_CYCLE=$(echo "$RUN_JSON" | jq -r '.state.life_cycle_state // "UNKNOWN"')
-
-            echo "Gold attempt $attempt: $LIFE_CYCLE / $RESULT"
-
-            if [ "$RESULT" = "SUCCESS" ]; then
-              echo "Gold aggregation succeeded."
-              exit 0
-            fi
-
-            if [ "$LIFE_CYCLE" = "TERMINATED" ] ||
-               [ "$LIFE_CYCLE" = "SKIPPED" ] ||
-               [ "$LIFE_CYCLE" = "INTERNAL_ERROR" ]; then
-              echo "Gold aggregation failed."
-              exit 1
-            fi
-
-            sleep 20
-          done
-
-          echo "Timed out waiting for Gold Job."
-          exit 1
-
-      - name: Download transformed Silver CSV
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mkdir -p "$RUNNER_TEMP/silver"
-
-          CSV_FILE=$(databricks fs ls "$SOURCE_DIR" \
-            | grep '^part-.*\.csv$' | head -n 1)
-
-          if [ -z "$CSV_FILE" ]; then
-            echo "No transformed Silver CSV found."
-            exit 1
-          fi
-
-          databricks fs cp \
-            "${SOURCE_DIR}${CSV_FILE}" \
-            "$RUNNER_TEMP/silver/sample_transformed.csv"
-
-      - name: Verify Silver row count
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          FILE="$RUNNER_TEMP/silver/sample_transformed.csv"
-          test -s "$FILE"
-
-          ROW_COUNT=$(tail -n +2 "$FILE" | wc -l | tr -d ' ')
-          echo "Silver row count: $ROW_COUNT"
-
-          if [ "$ROW_COUNT" -ne 3 ]; then
-            echo "Expected 3 transformed rows."
-            exit 1
-          fi
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-west-2
-
-      - name: Upload Silver CSV to S3
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          aws s3 cp \
-            "$RUNNER_TEMP/silver/sample_transformed.csv" \
-            "s3://${S3_BUCKET}/${S3_KEY}"
-
-      - name: Verify S3 export
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          aws s3api head-object \
-            --bucket "$S3_BUCKET" \
-            --key "$S3_KEY"
-
-          echo "Bronze-to-Silver-to-Gold pipeline completed successfully."
+            RESULT=$(echo "$RUN_JSON" | 
