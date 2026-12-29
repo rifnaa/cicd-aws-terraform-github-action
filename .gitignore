@@ -32,3 +32,15 @@
 
 # Local Databricks authentication
 **/.databrickscfg
+
+# Terraform initialization backups
+**/.terraform_backup_*/
+
+# Terraform lockfile backups
+**/.terraform.lock.hcl.backup
+
+# Terraform plan output
+**/plan.txt
+
+# Generated Lambda deployment packages
+**/lambda_function.zip

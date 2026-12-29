@@ -24,3 +24,7 @@ variable "source_suffix" {
   type        = string
   default     = ".csv"
 }
+variable "gold_bucket_name" {
+  description = "Existing Databricks Gold S3 bucket"
+  type        = string
+}
