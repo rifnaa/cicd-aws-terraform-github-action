@@ -1,0 +1,88 @@
+name: Ingest DynamoDB S3 Data to Databricks Volume
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "0 8 * * *"
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: dynamodb-s3-to-databricks
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: eu-west-2
+      S3_BUCKET: rifnaa-s3-target-buck
+      S3_PREFIX: dynamodb-raw/items
+      VOLUME_PATH: /Volumes/workspace/default/raw_data/dynamodb_items
+
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::920372998805:role/GitHubDeploymentRole
+          aws-region: eu-west-2
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Download DynamoDB JSON files from S3
+        run: |
+          mkdir -p dynamodb-download
+
+          aws s3 sync \
+            "s3://${S3_BUCKET}/${S3_PREFIX}/" \
+            dynamodb-download/ \
+            --exclude "*" \
+            --include "*.json"
+
+          echo "Downloaded JSON files:"
+          find dynamodb-download -type f -name "*.json"
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Verify Databricks authentication
+        run: databricks current-user me
+
+      - name: Create Databricks volume folder
+        run: |
+          databricks fs mkdir \
+            "dbfs:${VOLUME_PATH}"
+
+      - name: Upload JSON files to Databricks volume
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          while IFS= read -r -d '' file; do
+            relative_path="${file#dynamodb-download/}"
+            destination="dbfs:${VOLUME_PATH}/${relative_path}"
+
+            destination_dir="$(dirname "$destination")"
+
+            databricks fs mkdir "$destination_dir"
+
+            databricks fs cp "$file" "$destination"
+
+            echo "Uploaded: $relative_path"
+
+          done < <(find dynamodb-download -type f -name "*.json" -print0)
+
+      - name: Verify Databricks volume
+        run: |
+          databricks fs ls "dbfs:${VOLUME_PATH}"
