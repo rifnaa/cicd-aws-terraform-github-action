@@ -3,6 +3,10 @@ name: Deploy AWS infrastructure and Lambda
 on:
   push:
     branches: [main]
+    paths:
+      - "aws-s3-lambda-terraform/**"
+      - ".github/workflows/deploy.yml"
+
   workflow_dispatch:
 
 permissions:
@@ -18,8 +22,8 @@ env:
   TF_IN_AUTOMATION: "true"
 
 jobs:
-  destroy:
-    name: Terraform destroy
+  deploy:
+    name: Terraform apply
     runs-on: ubuntu-latest
 
     defaults:
@@ -42,48 +46,6 @@ jobs:
           aws-region: eu-west-2
           role-session-name: GitHubActionsTerraform
 
-      - name: Terraform init
-        run: terraform init -input=false
-
-      - name: Terraform destroy
-        run: terraform destroy -input=false -auto-approve
-  deploy:
-    name: Terraform apply
-    needs: destroy
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./aws-s3-lambda-terraform
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.9.8
-      
-      - name: Show GitHub Context
-        run: |
-          echo "Repository=$GITHUB_REPOSITORY"
-          echo "Ref=$GITHUB_REF"
-          echo "Event=$GITHUB_EVENT_NAME"
-          echo "Actor=$GITHUB_ACTOR"
-          echo "Workflow=$GITHUB_WORKFLOW"
-
-      - name: Check OIDC Environment
-        run: |
-          echo "ACTIONS_ID_TOKEN_REQUEST_URL=$ACTIONS_ID_TOKEN_REQUEST_URL"
-    
-      - name: Configure AWS credentials using GitHub OIDC
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: arn:aws:iam::920372998805:role/GitHubDeploymentRole #${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-west-2 #${{ env.AWS_REGION }}
-          role-session-name: GitHubActionsTerraform
-        env:
-          ACTIONS_STEP_DEBUG: true
-
       - name: Verify AWS identity
         run: aws sts get-caller-identity
 
@@ -99,5 +61,5 @@ jobs:
       - name: Terraform plan
         run: terraform plan -input=false -out=tfplan
 
-      - name: Terraform apply
-        run: terraform apply -input=false -auto-approve tfplan
+      # - name: Terraform apply
+      #   run: terraform apply -input=false -auto-approve tfplan
