@@ -96,4 +96,4 @@ display(df_gold_saved)
 (
     df_gold_saved
     .coalesce(1)
- 
+)
