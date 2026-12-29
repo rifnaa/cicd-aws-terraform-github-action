@@ -5,6 +5,10 @@ from pyspark.sql import functions as F
 SOURCE_TABLE = "workspace.default.sample_transformed"
 TARGET_TABLE = "workspace.default.gold_source_summary"
 
+GOLD_EXPORT_PATH = (
+    "/Volumes/workspace/default/gold_export/gold_source_summary"
+)
+
 # Read Silver Delta table
 df_silver = spark.table(SOURCE_TABLE)
 
@@ -28,10 +32,33 @@ gold_count = df_gold.count()
 print(f"Gold row count: {gold_count}")
 
 # Save Gold Delta table
-df_gold.write \
-    .format("delta") \
-    .mode("overwrite") \
-    .option("overwriteSchema", "true") \
+(
+    df_gold.write
+    .format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
     .saveAsTable(TARGET_TABLE)
+)
 
-display(df_gold)
+print(f"Gold Delta table saved: {TARGET_TABLE}")
+
+# COMMAND ----------
+
+# Read the saved Gold table
+df_gold_saved = spark.table(TARGET_TABLE)
+
+# Export Gold records to Unity Catalog volume
+(
+    df_gold_saved.coalesce(1)
+    .write
+    .mode("overwrite")
+    .option("header", "true")
+    .csv(GOLD_EXPORT_PATH)
+)
+
+export_count = df_gold_saved.count()
+
+print(f"Gold export completed: {GOLD_EXPORT_PATH}")
+print(f"Exported Gold rows: {export_count}")
+
+display(df_gold_saved)
