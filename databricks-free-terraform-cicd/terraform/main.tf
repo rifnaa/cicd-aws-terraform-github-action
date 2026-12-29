@@ -37,3 +37,22 @@ resource "databricks_job" "transform_sample_job" {
     }
   }
 }
+
+
+resource "databricks_notebook" "gold_aggregation" {
+  path     = "${databricks_directory.cicd.path}/gold_aggregation"
+  language = "PYTHON"
+  source   = "${path.module}/../notebooks/gold_aggregation.py"
+}
+
+resource "databricks_job" "gold_aggregation_job" {
+  name = "databricks-free-gold-aggregation"
+
+  task {
+    task_key = "aggregate_gold"
+
+    notebook_task {
+      notebook_path = databricks_notebook.gold_aggregation.path
+    }
+  }
+}
