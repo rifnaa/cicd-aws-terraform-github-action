@@ -15,4 +15,6 @@ module "s3_lambda_copy" {
   target_bucket_name = var.target_bucket_name
   source_prefix      = var.source_prefix
   source_suffix      = var.source_suffix
+
+  gold_bucket_name = var.gold_bucket_name
 }

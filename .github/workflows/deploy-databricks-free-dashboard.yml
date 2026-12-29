@@ -1,0 +1,51 @@
+name: Deploy Databricks Free Dashboard
+
+on:
+  push:
+    branches:
+      - feature/databricks-free-cicd
+    paths:
+      - "dashboards/new-demo-dashboard.lvdash.json"
+      - ".github/workflows/deploy-databricks-free-dashboard.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-dashboard:
+    name: Deploy Dashboard
+    runs-on: ubuntu-latest
+
+    env:
+      DATABRICKS_HOST: https://dbc-b9a5ea02-764a.cloud.databricks.com
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+      DATABRICKS_AUTH_TYPE: oauth-m2m
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Verify authentication
+        run: databricks current-user me
+
+      - name: Create dashboard directory
+        run: databricks workspace mkdirs "/Shared/Dashboards"
+
+      - name: Import existing dashboard
+        run: |
+          databricks workspace import \
+            "/Shared/Dashboards/new-demo-dashboard.lvdash.json" \
+            --file "./dashboards/new-demo-dashboard.lvdash.json" \
+            --format AUTO \
+            --overwrite
+
+      - name: Verify dashboard deployment
+        run: |
+          databricks workspace get-status \
+            "/Shared/Dashboards/new-demo-dashboard.lvdash.json"

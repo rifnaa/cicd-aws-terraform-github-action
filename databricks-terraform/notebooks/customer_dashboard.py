@@ -1,1 +1,0 @@
-print("Hello Databricks from Terraform")
