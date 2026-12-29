@@ -1,4 +1,4 @@
-name: Databricks End-to-End Bronze to Silver Pipeline
+name: Databricks End-to-End Bronze Silver Gold Pipeline
 
 on:
   workflow_dispatch:
@@ -14,12 +14,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: databricks-bronze-silver-pipeline
+  group: databricks-bronze-silver-gold-pipeline
   cancel-in-progress: false
 
 jobs:
-  bronze-to-silver:
-    name: Transform and Export Silver Data
+  bronze-silver-gold:
+    name: Transform Bronze to Silver to Gold
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -29,7 +29,9 @@ jobs:
       DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
       DATABRICKS_AUTH_TYPE: oauth-m2m
 
-      JOB_NAME: databricks-free-sample-transformation
+      SILVER_JOB_NAME: databricks-free-sample-transformation
+      GOLD_JOB_NAME: databricks-free-gold-aggregation
+
       SOURCE_DIR: dbfs:/Volumes/workspace/default/silver_export/sample_transformed/
       S3_BUCKET: rifnaa-databricks-silver-data
       S3_KEY: transformed/sample/sample_transformed.csv
@@ -44,81 +46,136 @@ jobs:
       - name: Verify Databricks authentication
         run: databricks current-user me
 
-      - name: Find transformation Job
-        id: find-job
+      - name: Find Silver and Gold Jobs
+        id: find-jobs
         shell: bash
         run: |
           set -euo pipefail
 
-          JOB_ID=$(databricks jobs list --output json \
-            | jq -r --arg name "$JOB_NAME" \
-            '.[] | select(.settings.name == $name) | .job_id' \
-            | head -n 1)
+          JOBS_JSON=$(databricks jobs list --output json)
 
-          if [ -z "$JOB_ID" ]; then
-            echo "Transformation Job not found."
+          SILVER_JOB_ID=$(echo "$JOBS_JSON" | jq -r \
+            --arg name "$SILVER_JOB_NAME" \
+            '.[] | select(.settings.name == $name) | .job_id' | head -n 1)
+
+          GOLD_JOB_ID=$(echo "$JOBS_JSON" | jq -r \
+            --arg name "$GOLD_JOB_NAME" \
+            '.[] | select(.settings.name == $name) | .job_id' | head -n 1)
+
+          if [ -z "$SILVER_JOB_ID" ] || [ -z "$GOLD_JOB_ID" ]; then
+            echo "Silver or Gold Job not found."
             exit 1
           fi
 
-          echo "Found Job ID: $JOB_ID"
-          echo "job_id=$JOB_ID" >> "$GITHUB_OUTPUT"
+          echo "Silver Job ID: $SILVER_JOB_ID"
+          echo "Gold Job ID: $GOLD_JOB_ID"
 
-      - name: Run Databricks transformation Job
-        id: run-job
+          echo "silver_job_id=$SILVER_JOB_ID" >> "$GITHUB_OUTPUT"
+          echo "gold_job_id=$GOLD_JOB_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Run Silver transformation
+        id: silver-run
         shell: bash
         run: |
           set -euo pipefail
 
-          JOB_ID="${{ steps.find-job.outputs.job_id }}"
-
-          RUN_ID=$(databricks jobs run-now "$JOB_ID" \
+          RUN_ID=$(databricks jobs run-now \
+            "${{ steps.find-jobs.outputs.silver_job_id }}" \
             --no-wait --output json | jq -r '.run_id')
 
           if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-            echo "Failed to obtain Databricks run ID."
+            echo "Failed to start Silver Job."
             exit 1
           fi
 
-          echo "Started Databricks run: $RUN_ID"
-          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "silver_run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Silver Job started: $RUN_ID"
 
-      - name: Wait for transformation to finish
+      - name: Wait for Silver transformation
         shell: bash
         run: |
           set -euo pipefail
 
-          RUN_ID="${{ steps.run-job.outputs.run_id }}"
+          RUN_ID="${{ steps.silver-run.outputs.silver_run_id }}"
 
           for attempt in $(seq 1 60); do
             RUN_JSON=$(databricks jobs get-run "$RUN_ID" --output json)
 
-            LIFE_CYCLE=$(echo "$RUN_JSON" | jq -r \
-              '.state.life_cycle_state // "UNKNOWN"')
+            RESULT=$(echo "$RUN_JSON" | jq -r '.state.result_state // "UNKNOWN"')
+            LIFE_CYCLE=$(echo "$RUN_JSON" | jq -r '.state.life_cycle_state // "UNKNOWN"')
 
-            RESULT=$(echo "$RUN_JSON" | jq -r \
-              '.state.result_state // "UNKNOWN"')
-
-            echo "Attempt $attempt: $LIFE_CYCLE / $RESULT"
+            echo "Silver attempt $attempt: $LIFE_CYCLE / $RESULT"
 
             if [ "$RESULT" = "SUCCESS" ]; then
-              echo "Databricks transformation succeeded."
+              echo "Silver transformation succeeded."
               exit 0
             fi
 
             if [ "$LIFE_CYCLE" = "TERMINATED" ] ||
                [ "$LIFE_CYCLE" = "SKIPPED" ] ||
                [ "$LIFE_CYCLE" = "INTERNAL_ERROR" ]; then
-              echo "Databricks transformation failed."
+              echo "Silver transformation failed."
               exit 1
             fi
 
             sleep 20
           done
 
-          echo "Timed out waiting for Databricks Job."
+          echo "Timed out waiting for Silver Job."
           exit 1
 
-      - name: Download transformed CSV
+      - name: Run Gold aggregation
+        id: gold-run
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RUN_ID=$(databricks jobs run-now \
+            "${{ steps.find-jobs.outputs.gold_job_id }}" \
+            --no-wait --output json | jq -r '.run_id')
+
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "Failed to start Gold Job."
+            exit 1
+          fi
+
+          echo "gold_run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Gold Job started: $RUN_ID"
+
+      - name: Wait for Gold aggregation
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RUN_ID="${{ steps.gold-run.outputs.gold_run_id }}"
+
+          for attempt in $(seq 1 60); do
+            RUN_JSON=$(databricks jobs get-run "$RUN_ID" --output json)
+
+            RESULT=$(echo "$RUN_JSON" | jq -r '.state.result_state // "UNKNOWN"')
+            LIFE_CYCLE=$(echo "$RUN_JSON" | jq -r '.state.life_cycle_state // "UNKNOWN"')
+
+            echo "Gold attempt $attempt: $LIFE_CYCLE / $RESULT"
+
+            if [ "$RESULT" = "SUCCESS" ]; then
+              echo "Gold aggregation succeeded."
+              exit 0
+            fi
+
+            if [ "$LIFE_CYCLE" = "TERMINATED" ] ||
+               [ "$LIFE_CYCLE" = "SKIPPED" ] ||
+               [ "$LIFE_CYCLE" = "INTERNAL_ERROR" ]; then
+              echo "Gold aggregation failed."
+              exit 1
+            fi
+
+            sleep 20
+          done
+
+          echo "Timed out waiting for Gold Job."
+          exit 1
+
+      - name: Download transformed Silver CSV
         shell: bash
         run: |
           set -euo pipefail
@@ -126,32 +183,27 @@ jobs:
           mkdir -p "$RUNNER_TEMP/silver"
 
           CSV_FILE=$(databricks fs ls "$SOURCE_DIR" \
-            | grep '^part-.*\.csv$' \
-            | head -n 1)
+            | grep '^part-.*\.csv$' | head -n 1)
 
           if [ -z "$CSV_FILE" ]; then
-            echo "No transformed CSV found."
+            echo "No transformed Silver CSV found."
             exit 1
           fi
-
-          echo "Downloading: $CSV_FILE"
 
           databricks fs cp \
             "${SOURCE_DIR}${CSV_FILE}" \
             "$RUNNER_TEMP/silver/sample_transformed.csv"
 
-      - name: Verify transformed records
+      - name: Verify Silver row count
         shell: bash
         run: |
           set -euo pipefail
 
           FILE="$RUNNER_TEMP/silver/sample_transformed.csv"
-
           test -s "$FILE"
 
           ROW_COUNT=$(tail -n +2 "$FILE" | wc -l | tr -d ' ')
-
-          echo "Transformed row count: $ROW_COUNT"
+          echo "Silver row count: $ROW_COUNT"
 
           if [ "$ROW_COUNT" -ne 3 ]; then
             echo "Expected 3 transformed rows."
@@ -164,7 +216,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: eu-west-2
 
-      - name: Upload transformed CSV to S3
+      - name: Upload Silver CSV to S3
         shell: bash
         run: |
           set -euo pipefail
@@ -182,4 +234,4 @@ jobs:
             --bucket "$S3_BUCKET" \
             --key "$S3_KEY"
 
-          echo "Bronze-to-Silver pipeline completed successfully."
+          echo "Bronze-to-Silver-to-Gold pipeline completed successfully."
