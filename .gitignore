@@ -44,3 +44,20 @@
 
 # Generated Lambda deployment packages
 **/lambda_function.zip
+
+# Python cache files
+**/__pycache__/
+**/*.pyc
+
+# Generated API Lambda ZIP files
+aws-api-dynamodb-terraform/lambda/*.zip
+
+# Saved API Terraform plans
+**/api-tfplan
+
+# Temporary DynamoDB test files
+**/dynamodb-key.json
+
+# Terraform state recovery backups
+**/terraform-current-state-backup.json
+**/terraform-api-recovered-backup.tfstate
