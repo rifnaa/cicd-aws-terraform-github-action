@@ -1,0 +1,61 @@
+name: Deploy Databricks Gold S3
+
+on:
+  push:
+    branches:
+      - feature/databricks-free-cicd
+    paths:
+      - "aws-databricks-gold-terraform/**"
+      - ".github/workflows/deploy-databricks-gold-s3.yml"
+
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: databricks-gold-s3
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Terraform Deploy Gold S3
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./aws-databricks-gold-terraform
+
+    env:
+      TF_IN_AUTOMATION: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-west-2
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform Apply
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Verify Gold S3 bucket
+        run: aws s3api head-bucket --bucket rifnaa-databricks-gold-data
