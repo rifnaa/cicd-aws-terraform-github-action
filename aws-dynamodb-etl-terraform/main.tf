@@ -62,8 +62,9 @@ resource "databricks_pipeline" "dynamodb_bronze" {
 
   name = "dynamodb-bronze-silver-gold-pipeline"
 
-  catalog = "workspace"
-  schema  = "default"
+  catalog    = "workspace"
+  schema     = "default"
+  serverless = true
 
   # Manually triggered execution
   continuous = false
