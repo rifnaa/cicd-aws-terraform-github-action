@@ -84,6 +84,12 @@ resource "databricks_pipeline" "dynamodb_bronze" {
       path = databricks_workspace_file.silver.path
     }
   }
+  # Gold source
+  library {
+    file {
+      path = databricks_workspace_file.gold.path
+    }
+  }
 
   depends_on = [
     databricks_workspace_file.pipeline_init,
@@ -96,4 +102,10 @@ resource "databricks_workspace_file" "silver" {
   path = "${databricks_directory.notebooks.path}/silver.py"
 
   source = "${path.module}/../dynamodb_pipeline/notebooks/silver.py"
+}
+
+resource "databricks_workspace_file" "gold" {
+  path = "${databricks_directory.notebooks.path}/gold.py"
+
+  source = "${path.module}/../dynamodb_pipeline/notebooks/gold.py"
 }
