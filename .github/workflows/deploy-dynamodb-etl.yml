@@ -1,0 +1,82 @@
+name: Deploy DynamoDB Lakeflow ETL Pipeline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-dynamodb-etl
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-2
+  TF_IN_AUTOMATION: "true"
+
+  DATABRICKS_HOST: https://dbc-b9a5ea02-764a.cloud.databricks.com
+  DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+  DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+  DATABRICKS_AUTH_TYPE: oauth-m2m
+
+jobs:
+  deploy:
+    name: Deploy Lakeflow Pipeline
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./aws-dynamodb-etl-terraform
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::920372998805:role/GitHubDeploymentRole
+          aws-region: eu-west-2
+          role-session-name: GitHubActionsTerraform
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Verify Databricks configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for name in DATABRICKS_HOST DATABRICKS_CLIENT_ID DATABRICKS_CLIENT_SECRET DATABRICKS_AUTH_TYPE; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::$name is missing"
+              exit 1
+            fi
+          done
+
+          echo "Databricks OAuth configuration is available."
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Show Terraform plan
+        run: terraform show -no-color tfplan
+
+      # Enable after reviewing the GitHub Actions plan
+      # - name: Terraform apply
+      #   run: terraform apply -input=false -auto-approve tfplan
