@@ -92,3 +92,48 @@ def dynamodb_bronze():
             F.current_timestamp().alias("ingested_at")
         )
     )
+
+# -------------------------------------------------
+# 5. Data quality validation
+# -------------------------------------------------
+
+@dp.temporary_view(
+    name="dynamodb_quality_view",
+    comment="Validate DynamoDB events before Silver processing"
+)
+def dynamodb_quality_view():
+
+    return (
+        spark.readStream.table("dynamodb_bronze")
+        .withColumn(
+            "is_valid",
+            (
+                F.col("item.id").isNotNull()
+                & F.col("item.name").isNotNull()
+                & F.col("item.email").isNotNull()
+                & F.col("item.email").rlike(
+                    r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+                )
+            )
+        )
+    )
+
+
+# -------------------------------------------------
+# 6. Quarantine invalid records
+# -------------------------------------------------
+
+@dp.table(
+    name="dynamodb_quarantine",
+    comment="Invalid DynamoDB events that failed quality checks"
+)
+def dynamodb_quarantine():
+
+    return (
+        spark.readStream.table("dynamodb_quality_view")
+        .filter(~F.col("is_valid"))
+        .withColumn(
+            "quarantine_reason",
+            F.lit("Missing required fields or invalid email")
+        )
+    )
