@@ -20,6 +20,9 @@ env:
   DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
   DATABRICKS_AUTH_TYPE: oauth-m2m
 
+  # Quarantine alert notification
+  TF_VAR_alert_email: ${{ vars.DATABRICKS_ALERT_EMAIL }}
+
 jobs:
   deploy:
     name: Deploy Lakeflow Pipeline
@@ -77,6 +80,5 @@ jobs:
       - name: Show Terraform plan
         run: terraform show -no-color tfplan
 
-      # Enable after reviewing the GitHub Actions plan
       - name: Terraform apply
         run: terraform apply -input=false -auto-approve tfplan
