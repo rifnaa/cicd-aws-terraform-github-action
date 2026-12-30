@@ -34,7 +34,7 @@ resource "databricks_alert_v2" "quarantine_alert" {
         }
       ]
 
-      notify_on_ok = false
+      notify_on_ok      = false
       retrigger_seconds = 86400
     }
   }
