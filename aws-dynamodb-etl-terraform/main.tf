@@ -78,9 +78,22 @@ resource "databricks_pipeline" "dynamodb_bronze" {
     }
   }
 
+  # Silver source
+  library {
+    file {
+      path = databricks_workspace_file.silver.path
+    }
+  }
+
   depends_on = [
     databricks_workspace_file.pipeline_init,
     databricks_workspace_file.utils_init,
     databricks_workspace_file.config
   ]
+}
+
+resource "databricks_workspace_file" "silver" {
+  path = "${databricks_directory.notebooks.path}/silver.py"
+
+  source = "${path.module}/../dynamodb_pipeline/notebooks/silver.py"
 }
