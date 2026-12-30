@@ -8,8 +8,7 @@ from pyspark.sql import functions as F
 def dynamodb_silver():
 
     return (
-        spark.readStream.table("dynamodb_bronze")
-        .select(
+        spark.readStream.table("dynamodb_quality_view").filter(F.col("is_valid")).select(
             F.col("event_id"),
             F.col("event_name"),
             F.col("item.id").alias("id"),
