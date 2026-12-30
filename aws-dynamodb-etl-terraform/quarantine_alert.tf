@@ -4,7 +4,7 @@ resource "databricks_alert_v2" "quarantine_alert" {
 
   warehouse_id = "920b78aafdbf9bea"
 
-  parent_path = "/Shared"
+  parent_path = "/Workspace/Shared"
 
   query_text = <<-SQL
     SELECT COUNT(*) AS quarantine_count
